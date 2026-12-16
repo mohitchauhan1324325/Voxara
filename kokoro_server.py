@@ -1,20 +1,36 @@
-
 from http.server import BaseHTTPRequestHandler, HTTPServer
 import json
 import io
+import os
 import soundfile as sf
 from kokoro import KPipeline
 
+# Initialize Kokoro pipeline
 pipeline = KPipeline(lang_code="a")
+
+# Add your actual Vercel frontend URL here
+ALLOWED_ORIGINS = [
+    "http://localhost:5173",
+    "https://voxara-one.vercel.app"
+]
 
 
 class TTSHandler(BaseHTTPRequestHandler):
+
+    def set_cors_headers(self):
+        origin = self.headers.get("Origin")
+
+        if origin in ALLOWED_ORIGINS:
+            self.send_header("Access-Control-Allow-Origin", origin)
+
+        self.send_header("Access-Control-Allow-Methods", "POST, OPTIONS")
+        self.send_header("Access-Control-Allow-Headers", "Content-Type")
+        self.send_header("Vary", "Origin")
+
     def do_OPTIONS(self):
-     self.send_response(204)
-     self.send_header("Access-Control-Allow-Origin", "http://localhost:5173")
-     self.send_header("Access-Control-Allow-Methods", "POST, OPTIONS")
-     self.send_header("Access-Control-Allow-Headers", "Content-Type")
-     self.end_headers()
+        self.send_response(204)
+        self.set_cors_headers()
+        self.end_headers()
 
     def do_POST(self):
         if self.path != "/tts":
@@ -24,6 +40,7 @@ class TTSHandler(BaseHTTPRequestHandler):
         try:
             length = int(self.headers.get("Content-Length", 0))
             body = json.loads(self.rfile.read(length))
+
             text = body.get("text", "").strip()
 
             if not text:
@@ -33,7 +50,12 @@ class TTSHandler(BaseHTTPRequestHandler):
             audio_buffer = io.BytesIO()
 
             for _, _, audio in pipeline(text, voice="af_heart"):
-                sf.write(audio_buffer, audio, 24000, format="WAV")
+                sf.write(
+                    audio_buffer,
+                    audio,
+                    24000,
+                    format="WAV"
+                )
                 break
 
             audio_buffer.seek(0)
@@ -42,8 +64,9 @@ class TTSHandler(BaseHTTPRequestHandler):
             self.send_response(200)
             self.send_header("Content-Type", "audio/wav")
             self.send_header("Content-Length", str(len(audio_data)))
-            self.send_header("Access-Control-Allow-Origin", "http://localhost:5173")
+            self.set_cors_headers()
             self.end_headers()
+
             self.wfile.write(audio_data)
 
         except Exception as error:
@@ -55,6 +78,10 @@ class TTSHandler(BaseHTTPRequestHandler):
 
 
 if __name__ == "__main__":
-    server = HTTPServer(("127.0.0.1", 5001), TTSHandler)
-    print("Kokoro TTS running at http://127.0.0.1:5001")
+    port = int(os.environ.get("PORT", 5001))
+
+    server = HTTPServer(("0.0.0.0", port), TTSHandler)
+
+    print(f"Kokoro TTS running on port {port}")
+
     server.serve_forever()
