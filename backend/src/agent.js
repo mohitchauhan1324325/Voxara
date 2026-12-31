@@ -9,8 +9,8 @@ import { randomUUID } from "node:crypto";
 dotenv.config();
 
 const bedrock = new BedrockRuntimeClient({
-  region: "ap-south-1",
-})
+  region: process.env.AWS_REGION || "ap-south-1",
+});
 
 const mcpClient = new Client({
   name: "voxara-agent",
@@ -25,7 +25,16 @@ async function connectMCP() {
   if (mcpConnected) return;
 
   const mcpUrl = process.env.MCP_URL || "http://localhost:4000/mcp";
-  const transport = new StreamableHTTPClientTransport(new URL(mcpUrl));
+  const transport = new StreamableHTTPClientTransport(
+    new URL(mcpUrl),
+    {
+      requestInit: {
+        headers: {
+          "x-mcp-secret": process.env.MCP_SECRET
+        }
+      }
+    }
+  );
 
   console.log("Step 1: Connecting to MCP...");
   await mcpClient.connect(transport);
@@ -51,6 +60,7 @@ async function connectMCP() {
 
 export async function processMessage(
   userMessage,
+  userId,
   conversationHistory = [],
   requestId = randomUUID()
 ) {
@@ -77,7 +87,7 @@ Available tools:
 - complete_task
 - get_notifications
 
-The current user's ID is user123.
+The current user's ID is ${userId}.
 
 Current date and time: ${currentDateTime}
 
@@ -124,7 +134,7 @@ IMPORTANT RULES:
 
 5. Never call complete_task when the user only wants to view tasks.
 
-6. Always use userId: "user123".
+Always use the authenticated user's ID.
 
 7. Never invent task information.
 
@@ -184,7 +194,7 @@ IMPORTANT RULES:
    - If the user explicitly asks to delete all tasks, delete every task belonging to the current user.
    - Use delete_all_tasks directly.
    - Do NOT use get_tasks followed by multiple delete_task calls.
-   - Always use userId: "user123".
+   - Always use the authenticated user's ID.
 `;
 
   const messages = [
@@ -269,10 +279,8 @@ IMPORTANT RULES:
 
       const toolArguments = toolCall.input || {};
 
-      // Always provide userId
-      if (!toolArguments.userId) {
-        toolArguments.userId = "user123";
-      }
+      // Always override userId with authenticated user
+      toolArguments.userId = userId;
 
       if (toolName === "create_task" && !toolArguments.idempotencyKey) {
         toolArguments.idempotencyKey = idempotencyKey;
