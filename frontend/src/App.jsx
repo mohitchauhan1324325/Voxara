@@ -5,6 +5,7 @@ import {
   markNotificationReadApi,
 } from "./api/notificationApi";
 import TasksDashboard from "./component/TaskDashboard.jsx";
+import { useAuth } from "./context/AuthContext";
 
 function App() {
   const [message, setMessage] = useState("");
@@ -21,10 +22,17 @@ function App() {
   const [failedRequest, setFailedRequest] = useState(null);
   const previousNotificationIds = useRef(new Set());
   const notificationsInitialized = useRef(false);
-  
-  const startListening = () => {
+  const recognitionRef = useRef(null);
+  const voiceRequestSentRef = useRef(false);
+  const transcriptRef = useRef("");
+  const wakeSocketRef = useRef(null);
 
-    stopSpeaking();
+  const { user, logout } = useAuth();
+  const conversationActiveRef = useRef(false);
+  const restartListeningRef = useRef(false);
+
+  const startListening = () => {
+    if (recognitionRef.current) return;
 
     const SpeechRecognition =
       window.SpeechRecognition ||
@@ -35,35 +43,87 @@ function App() {
       return;
     }
 
+    // Stop the assistant's current audio if it is playing.
+    stopSpeaking();
+
     const recognition = new SpeechRecognition();
+    recognitionRef.current = recognition;
 
     recognition.lang = "en-US";
-    recognition.interimResults = false;
+    recognition.interimResults = true;
     recognition.continuous = false;
+
+    transcriptRef.current = "";
+    voiceRequestSentRef.current = false;
 
     recognition.onstart = () => {
       setListening(true);
     };
 
     recognition.onresult = (event) => {
-      const transcript =
-        event.results[0][0].transcript;
+      let transcript = "";
 
-      setMessage(transcript);
+      for (let i = 0; i < event.results.length; i++) {
+        transcript += event.results[i][0].transcript + " ";
+      }
+
+      transcript = transcript.trim();
+      transcriptRef.current = transcript;
+
+      if (transcript) {
+        setMessage(transcript);
+      }
     };
 
     recognition.onerror = (event) => {
       console.error("Speech recognition error:", event.error);
-      setListening(false);
     };
 
     recognition.onend = () => {
       setListening(false);
+
+      if (recognitionRef.current === recognition) {
+        recognitionRef.current = null;
+      }
+
+      const transcript = transcriptRef.current.trim();
+
+      if (transcript && !voiceRequestSentRef.current) {
+        voiceRequestSentRef.current = true;
+
+        // Wait for the AI response before resuming listening.
+        restartListeningRef.current = false;
+        sendMessage(transcript);
+        return;
+      }
+
+      // Restart after an empty recognition session,
+      // but only when conversation mode is active.
+      if (
+        conversationActiveRef.current &&
+        restartListeningRef.current
+      ) {
+        restartListeningRef.current = false;
+
+        setTimeout(() => {
+          if (
+            conversationActiveRef.current &&
+            !recognitionRef.current
+          ) {
+            startListening();
+          }
+        }, 300);
+      }
     };
 
-    recognition.start();
+    try {
+      recognition.start();
+    } catch (error) {
+      recognitionRef.current = null;
+      setListening(false);
+      console.error("Could not start speech recognition:", error);
+    }
   };
-
 
   const cleanSpeechText = (text) => {
     return String(text ?? "")
@@ -110,6 +170,8 @@ function App() {
       audioUrlRef.current = null;
     }
 
+    sendAssistantSpeakingState(false);
+
     setSpeaking(false);
   };
 
@@ -142,6 +204,10 @@ function App() {
 
       const audioUrl = URL.createObjectURL(audioBlob);
       const audio = new Audio(audioUrl);
+      audio.onended = () => {
+        sendAssistantSpeakingState(false);
+        setSpeaking(false);
+      };
 
       audioRef.current = audio;
       audioUrlRef.current = audioUrl;
@@ -153,12 +219,28 @@ function App() {
           setSpeaking(false);
         }
 
+        sendAssistantSpeakingState(false);
         URL.revokeObjectURL(audioUrl);
+
+        // Resume listening after the response finishes.
+        if (conversationActiveRef.current) {
+          restartListeningRef.current = true;
+
+          setTimeout(() => {
+            if (
+              conversationActiveRef.current &&
+              !recognitionRef.current
+            ) {
+              startListening();
+            }
+          }, 300);
+        }
       };
 
       audio.onended = cleanup;
       audio.onerror = cleanup;
 
+      sendAssistantSpeakingState(true);
       await audio.play();
     } catch (error) {
       if (requestId === ttsRequestIdRef.current) {
@@ -201,6 +283,19 @@ function App() {
     }
   };
 
+  const sendAssistantSpeakingState = (isSpeaking) => {
+    const socket = wakeSocketRef.current;
+
+    if (socket?.readyState === WebSocket.OPEN) {
+      socket.send(
+        JSON.stringify({
+          type: "assistant_speaking",
+          speaking: isSpeaking,
+        })
+      );
+    }
+  };
+
   useEffect(() => {
     fetchNotifications();
 
@@ -209,6 +304,83 @@ function App() {
     }, 30000);
 
     return () => clearInterval(interval);
+  }, []);
+
+  useEffect(() => {
+    let socket;
+    let reconnectTimer;
+    let disposed = false;
+
+    const connect = () => {
+      if (disposed) return;
+
+      socket = new WebSocket("ws://127.0.0.1:4000");
+      wakeSocketRef.current = socket;
+
+      socket.onopen = () => {
+        console.log("Connected to Voxara wake-word WebSocket");
+      };
+
+      socket.onmessage = (event) => {
+        try {
+          const data = JSON.parse(event.data);
+
+          if (data.type === "wake_word_detected") {
+            conversationActiveRef.current = true;
+            restartListeningRef.current = true;
+            startListening();
+          }
+
+          if (data.type === "speech_started") {
+            // Ignore speech events until the wake word activates a conversation.
+            if (!conversationActiveRef.current) return;
+
+            console.log("Speech detected:", data.probability);
+
+            // Stop Voxara only if audio is currently playing.
+            if (audioRef.current) {
+              stopSpeaking();
+            }
+
+            // Start recognition if it isn't already running.
+            if (!recognitionRef.current) {
+              restartListeningRef.current = true;
+              startListening();
+            }
+          }
+
+        } catch (error) {
+          console.error("Invalid wake-word event:", error);
+        }
+      };
+
+      socket.onerror = () => {
+        // The close handler will retry if the connection fails.
+      };
+
+      socket.onclose = () => {
+        if (!disposed) {
+          reconnectTimer = setTimeout(connect, 2000);
+        }
+      };
+    };
+
+    connect();
+
+    return () => {
+      disposed = true;
+      clearTimeout(reconnectTimer);
+
+      if (socket) {
+        socket.onclose = null;
+
+        if (wakeSocketRef.current === socket) {
+          wakeSocketRef.current = null;
+        }
+
+        socket.close();
+      }
+    };
   }, []);
 
   const markNotificationRead = async (id) => {
@@ -355,18 +527,22 @@ function App() {
   };
 
 
-  const sendMessage = async () => {
+  const sendMessage = async (voiceText) => {
     if (loading) return;
 
     // Reuse the failed request if the user retries the same message.
     const isRetry =
       failedRequest && message.trim() === failedRequest.message;
 
-    if (!message.trim() && !failedRequest) return;
+    const inputMessage = typeof voiceText === "string"
+      ? voiceText
+      : message;
+
+    if (!inputMessage.trim() && !failedRequest) return;
 
     const userMessage = isRetry
       ? failedRequest.message
-      : message.trim();
+      : inputMessage.trim();
 
     const conversationHistory = isRetry
       ? failedRequest.conversationHistory
@@ -479,6 +655,22 @@ function App() {
                 }`}
             >
               Tasks
+            </button>
+
+          </div>
+
+          <div>
+            <button
+              onClick={async () => {
+                try {
+                  await logout();
+                } catch (error) {
+                  console.error("Logout failed:", error);
+                }
+              }}
+              className="rounded-lg border border-slate-700 px-3 py-2 text-sm text-slate-300 hover:bg-slate-800"
+            >
+              Logout
             </button>
           </div>
 
@@ -636,12 +828,8 @@ function App() {
           <div className="mt-2">
 
             <h3 className="text-center text-lg font-semibold text-slate-200 mb-1">
-              What can I help you with?
+              You neede to say "Hey Jarvis" to start the Voxara tasK assistant
             </h3>
-
-            <p className="text-center text-sm text-slate-500 mb-3">
-              Try asking Voxara to manage your work
-            </p>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 max-w-2xl mx-auto">
 

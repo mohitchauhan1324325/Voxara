@@ -6,6 +6,8 @@ import { checkReminders } from "./reminder.js";
 import pool from "./db.js";
 import app from "./api.js";
 import { readFileSync } from "node:fs";
+import { WebSocketServer, WebSocket } from "ws";
+import { timingSafeEqual } from "node:crypto";
 
 import {
     registerAppTool,
@@ -559,32 +561,40 @@ const handler = createMcpHandler(() => {
 
 const nodeHandler = toNodeHandler(handler);
 
+const MCP_SECRET = process.env.MCP_SECRET;
+
+if (!MCP_SECRET) {
+    throw new Error("MCP_SECRET is missing from environment variables");
+}
+
+function authenticateMCP(req) {
+    const providedSecret = req.headers["x-mcp-secret"];
+
+    if (typeof providedSecret !== "string") {
+        return false;
+    }
+
+    const expected = Buffer.from(MCP_SECRET);
+    const provided = Buffer.from(providedSecret);
+
+    if (expected.length !== provided.length) {
+        return false;
+    }
+
+    return timingSafeEqual(expected, provided);
+}
+
 const httpServer = createServer((req, res) => {
     if (req.url?.startsWith("/mcp")) {
-        const origin = req.headers.origin;
 
-        // Allow the local MCP Apps development host.
-        if (origin === "http://localhost:8080") {
-            res.setHeader("Access-Control-Allow-Origin", origin);
-            res.setHeader("Vary", "Origin");
-            res.setHeader(
-                "Access-Control-Allow-Methods",
-                "GET, POST, DELETE, OPTIONS"
-            );
-            res.setHeader(
-                "Access-Control-Allow-Headers",
-                "Content-Type, Authorization, Mcp-Session-Id, Mcp-Protocol-Version, Last-Event-ID"
-            );
-        }
+        if (!authenticateMCP(req)) {
+            res.writeHead(401, {
+                "Content-Type": "application/json"
+            });
 
-        if (req.method === "OPTIONS") {
-            if (origin !== "http://localhost:8080") {
-                res.writeHead(403);
-                return res.end("Origin not allowed");
-            }
-
-            res.writeHead(204);
-            return res.end();
+            return res.end(JSON.stringify({
+                error: "Unauthorized MCP access"
+            }));
         }
 
         return nodeHandler(req, res);
@@ -592,6 +602,55 @@ const httpServer = createServer((req, res) => {
 
     app(req, res);
 });
+
+
+const wss = new WebSocketServer({ server: httpServer });
+
+wss.on("connection", (ws) => {
+    console.log("Wake-word client connected");
+
+    ws.on("close", () => {
+        console.log("Wake-word client disconnected");
+    });
+
+    ws.on("message", (raw) => {
+        try {
+            const event = JSON.parse(raw.toString());
+
+            const allowedTypes = [
+                "wake_word_detected",
+                "assistant_speaking",
+                "speech_started",
+            ];
+
+            if (!allowedTypes.includes(event.type)) {
+                return;
+            }
+
+            // Forward the event to every other connected client.
+            for (const client of wss.clients) {
+                if (
+                    client !== ws &&
+                    client.readyState === WebSocket.OPEN
+                ) {
+                    client.send(JSON.stringify(event));
+                }
+            }
+
+            console.log(`WebSocket event relayed: ${event.type}`);
+        } catch (error) {
+            console.error("Invalid WebSocket message:", error);
+        }
+    });
+});
+
+export function broadcastWakeWord(event) {
+    for (const client of wss.clients) {
+        if (client.readyState === WebSocket.OPEN) {
+            client.send(JSON.stringify(event));
+        }
+    }
+}
 
 const PORT = process.env.PORT || 4000;
 

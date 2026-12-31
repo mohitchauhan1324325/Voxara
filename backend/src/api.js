@@ -2,8 +2,13 @@ import express from "express";
 import cors from "cors";
 import { processMessage } from "./agent.js";
 import pool from "./db.js";
+import cookieParser from "cookie-parser";
+import authRoutes from "./auth.js";
+import authenticateToken from "./middleware/authMiddleware.js";
 
 const app = express();
+
+app.use(cookieParser());
 
 app.use((req, res, next) => {
   if (req.url?.startsWith("/mcp")) {
@@ -17,10 +22,14 @@ app.use(cors({
   origin: [
     "http://localhost:5173",
     "https://voxara-one.vercel.app"
-  ]
+  ],
+  credentials: true
 }));
 
-app.post("/api/chat", async (req, res) => {
+// Authentication routes
+app.use("/api/auth", authRoutes);
+
+app.post("/api/chat", authenticateToken, async (req, res) => {
   try {
 
     const {
@@ -37,6 +46,7 @@ app.post("/api/chat", async (req, res) => {
 
     const result = await processMessage(
       message,
+      req.user.id,
       conversationHistory,
       idempotencyKey
     );
@@ -52,7 +62,7 @@ app.post("/api/chat", async (req, res) => {
   }
 });
 
-app.get("/api/notifications", async (req, res) => {
+app.get("/api/notifications", authenticateToken, async (req, res) => {
   try {
     const result = await pool.query(`
       SELECT
@@ -70,7 +80,7 @@ app.get("/api/notifications", async (req, res) => {
       WHERE n.user_id = $1
       AND n.is_read = false
       ORDER BY n.created_at DESC
-    `, ["user123"]);
+    `, [req.user.id]);
 
     res.json({
       notifications: result.rows
@@ -86,14 +96,14 @@ app.get("/api/notifications", async (req, res) => {
 });
 
 
-app.get("/api/tasks", async (req, res) => {
+app.get("/api/tasks", authenticateToken, async (req, res) => {
   try {
     const result = await pool.query(
       `SELECT id, title, priority, status, due_date, created_at
        FROM tasks
        WHERE user_id = $1
        ORDER BY created_at DESC`,
-      ["user123"]
+      [req.user.id]
     );
 
     res.json({
@@ -108,7 +118,7 @@ app.get("/api/tasks", async (req, res) => {
   }
 });
 
-app.post("/api/tasks", async (req, res) => {
+app.post("/api/tasks", authenticateToken, async (req, res) => {
   try {
     const { title, priority, due_date } = req.body;
 
@@ -127,7 +137,7 @@ app.post("/api/tasks", async (req, res) => {
         title,
         priority || "medium",
         due_date || null,
-        "user123"
+        req.user.id
       ]
     );
 
@@ -144,7 +154,7 @@ app.post("/api/tasks", async (req, res) => {
   }
 });
 
-app.patch("/api/tasks/:id/complete", async (req, res) => {
+app.patch("/api/tasks/:id/complete", authenticateToken, async (req, res) => {
   try {
     const { id } = req.params;
 
@@ -154,7 +164,7 @@ app.patch("/api/tasks/:id/complete", async (req, res) => {
        WHERE id = $1
        AND user_id = $2
        RETURNING id, title, priority, status, due_date, created_at`,
-      [id, "user123"]
+      [id, req.user.id]
     );
 
     if (result.rows.length === 0) {
@@ -176,19 +186,26 @@ app.patch("/api/tasks/:id/complete", async (req, res) => {
   }
 });
 
-app.patch("/api/notifications/:id/read", async (req, res) => {
+app.patch("/api/notifications/:id/read", authenticateToken, async (req, res) => {
   try {
     const { id } = req.params;
 
-    await pool.query(
-      `
-      UPDATE notifications
-      SET is_read = true
-      WHERE id = $1
-      AND user_id = $2
-      `,
-      [id, "user123"]
+    const result = await pool.query(
+      `UPDATE notifications
+   SET is_read = true
+   WHERE id = $1
+   AND user_id = $2
+   RETURNING id`,
+      [id, req.user.id]
     );
+
+    if (result.rows.length === 0) {
+      return res.status(404).json({
+        error: "Notification not found"
+      });
+    }
+
+
 
     res.json({ success: true });
 
