@@ -1,160 +1,199 @@
 # Voxara
 
-Voxara is a conversational task-management web app. Users can manage tasks with text or one-shot browser speech recognition, while an AI agent uses Model Context Protocol (MCP) tools to read and update PostgreSQL data. Replies can be spoken with a local Kokoro text-to-speech (TTS) service.
+**An AI-powered personal work assistant for natural-language task management and voice interaction.**
 
-<h2 align="center">Tech Stack</h2>
+[![React](https://img.shields.io/badge/React-19-20232A?logo=react&logoColor=61DAFB)](https://react.dev/)
+[![Vite](https://img.shields.io/badge/Vite-646CFF?logo=vite&logoColor=white)](https://vite.dev/)
+[![Node.js](https://img.shields.io/badge/Node.js-Express-339933?logo=nodedotjs&logoColor=white)](https://nodejs.org/)
+[![PostgreSQL](https://img.shields.io/badge/PostgreSQL-4169E1?logo=postgresql&logoColor=white)](https://www.postgresql.org/)
+[![Amazon Bedrock](https://img.shields.io/badge/Amazon_Bedrock-Nova_2_Lite-232F3E?logo=amazonaws&logoColor=white)](https://aws.amazon.com/bedrock/)
+[![MCP](https://img.shields.io/badge/MCP-Streamable_HTTP-5B5B5B)](https://modelcontextprotocol.io/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-<div align="center">
-  <p><strong>Frontend</strong></p>
-  <p>
-    <a href="https://react.dev/"><img src="https://skillicons.dev/icons?i=react" alt="React" /></a>
-    <a href="https://vite.dev/"><img src="https://skillicons.dev/icons?i=vite" alt="Vite" /></a>
-    <a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript"><img src="https://skillicons.dev/icons?i=js" alt="JavaScript" /></a>
-    <a href="https://tailwindcss.com/"><img src="https://skillicons.dev/icons?i=tailwind" alt="Tailwind CSS" /></a>
-  </p>
+- [Live application](https://voxara-one.vercel.app)
+- [GitHub repository](https://github.com/mohitchauhan1324325/Voxara)
 
-  <p><strong>Backend</strong></p>
-  <p>
-    <a href="https://nodejs.org/"><img src="https://skillicons.dev/icons?i=nodejs" alt="Node.js" /></a>
-    <a href="https://expressjs.com/"><img src="https://skillicons.dev/icons?i=express" alt="Express" /></a>
-  </p>
+## Overview
 
-  <p><strong>AI &amp; Tools</strong></p>
-  <p>
-    <a href="https://aws.amazon.com/bedrock/"><img src="https://img.shields.io/badge/Amazon_Bedrock-232F3E?style=for-the-badge&amp;logo=amazonaws&amp;logoColor=white" alt="Amazon Bedrock" height="32" /></a>
-    <a href="https://modelcontextprotocol.io/"><img src="https://img.shields.io/badge/Model_Context_Protocol-MCP-5B5B5B?style=for-the-badge" alt="Model Context Protocol (MCP)" height="32" /></a>
-  </p>
+Voxara combines chat, task management, notification handling, browser voice input, and spoken responses in one authenticated application. Users can manage their own work through a React dashboard or describe actions to an AI agent, which uses Amazon Bedrock and Model Context Protocol (MCP) tools to inspect and update PostgreSQL data.
 
-  <p><strong>Database</strong></p>
-  <p>
-    <a href="https://www.postgresql.org/"><img src="https://skillicons.dev/icons?i=postgres" alt="PostgreSQL" /></a>
-  </p>
+The project is designed as a local or independently deployed full-stack application. The source includes an Express API, a Streamable HTTP MCP server, a Bedrock agent, PostgreSQL integration, an optional Kokoro TTS service, and an optional wake-word WebSocket service.
 
-  <p><strong>Voice</strong></p>
-  <p>
-    <a href="https://www.python.org/"><img src="https://skillicons.dev/icons?i=python" alt="Python" /></a>
-    <a href="https://github.com/hexgrad/kokoro"><img src="https://img.shields.io/badge/Kokoro-TTS-7B61A8?style=for-the-badge" alt="Kokoro text-to-speech" height="32" /></a>
-  </p>
-</div>
+## Features
 
-The frontend also uses Axios for HTTP requests. The AI agent uses the Amazon Bedrock Converse API with Nova 2 Lite; MCP uses Streamable HTTP and Zod-validated tools; PostgreSQL access uses `pg`; and TTS uses `soundfile` with Python's standard-library HTTP server. Browser Speech Recognition and `Audio` APIs provide voice input and playback. `groq-sdk` is declared in the backend dependencies but is not used by the current AI request path.
+- User signup and login with normalized email addresses and bcrypt password hashing.
+- JWT session cookies protected with the `voxara_token` HTTP-only cookie name.
+- Protected chat, task, and notification routes tied to the authenticated database user ID.
+- Natural-language task requests powered by Amazon Bedrock Nova 2 Lite.
+- MCP tool discovery and tool calls for task and notification operations.
+- Task creation, listing, updating, completion, and deletion through the AI agent.
+- Direct task dashboard creation and completion.
+- Priority, status, and due-date handling.
+- Unread task-reminder notifications with mark-as-read support.
+- Automatic reminder polling every minute.
+- Browser Speech Recognition for one-shot voice input.
+- Kokoro text-to-speech playback with a stop control.
+- Wake-word and interruption events through an optional Python WebSocket service.
+- MCP Apps task UI embedded in the MCP server.
+- Automatic retry for retriable chat network failures and server errors, with idempotency-key reuse.
 
-The project was built for the Amazon Developer Hackathon Alexa+ track as a web-based assistant. The current implementation uses Amazon Bedrock for AI inference; it does not connect to Alexa or require an Alexa device.
+## Screenshots and Demo
 
-## Key features
+The repository does not include application screenshots or a recorded demo. The live frontend URL found in the source is:
 
-- Ask the assistant in natural language to list, find, create, update, complete, or delete tasks.
-- Ask for task lists filtered by status, priority, or common dates; date interpretation and filtering are basic.
-- Create, view, and complete tasks in the React task dashboard.
-- View unread notifications and mark them as read.
-- Check pending tasks with configured reminder times and create reminder notifications once per minute.
-- Discover and invoke task and notification operations through MCP tools.
-- Use browser speech recognition to put dictated text into the chat input.
-- Generate spoken responses with Kokoro through a local Python HTTP service.
-- Stop current or pending TTS playback, including when activating the microphone.
-- See chat, listening, thinking, and speaking states, notification updates, and task status cards.
+- **Live application:** https://voxara-one.vercel.app
 
-## Demo
+The backend deployment URL is not recorded in the repository.
 
-No screenshot or hosted demo URL is included in the repository. The root contains generated WAV test audio files, but these are not application screenshots or a hosted demo.
-
-## Architecture
+## System Architecture
 
 ```mermaid
 flowchart LR
     User[User]
-    Browser[React and Vite frontend<br/>Chat, tasks, notifications]
-    Speech[Browser Speech Recognition<br/>One-shot en-US transcription]
-    Audio[Browser Audio playback]
-    API[Express API<br/>HTTP port 4000]
-    Agent[AI agent<br/>Amazon Bedrock Converse API<br/>Nova 2 Lite]
-    Client[MCP client<br/>Streamable HTTP]
-    MCP[MCP endpoint<br/>same Node.js process at /mcp]
-    Tools[MCP task and notification tools]
-    DB[(PostgreSQL)]
-    Py[Python HTTP server<br/>127.0.0.1:5001/tts]
-    Kokoro[Kokoro pipeline<br/>af_heart voice]
 
-    User --> Browser
-    Browser -->|POST /api/chat| API
+    subgraph Frontend["React + Vite frontend"]
+        UI[Landing, login, signup, chat and task dashboard]
+        Speech[Browser Speech Recognition]
+        Audio[Browser Audio playback]
+        WakeClient[Wake-word WebSocket client]
+    end
+
+    subgraph Backend["Node.js + Express process"]
+        Auth[JWT cookie authentication]
+        API[Chat, task and notification routes]
+        Agent[Bedrock agent]
+        MCP[MCP Streamable HTTP endpoint]
+        Tools[MCP task and notification tools]
+        WebSocket[Wake-word WebSocket relay]
+    end
+
+    Bedrock[Amazon Bedrock<br/>Nova 2 Lite]
+    DB[(PostgreSQL)]
+    TTS[Python Kokoro HTTP server<br/>127.0.0.1:5001]
+    WakeServer[Optional Python wake-word server]
+
+    User --> UI
+    UI -->|Login/signup and credentialed API requests| Auth
+    Auth -->|Set/read voxara_token cookie| UI
+    Auth --> API
+
+    UI -->|POST /api/chat| API
     API --> Agent
-    Agent -->|tool discovery and calls| Client
-    Client -->|HTTP /mcp| MCP
-    MCP --> Tools
+    Agent -->|Converse API| Bedrock
+    Agent -->|Discover and call tools| MCP
+    MCP -->|x-mcp-secret| Tools
     Tools --> DB
-    API -->|tasks and notifications routes| DB
-    Browser -->|microphone input| Speech
-    Speech -->|transcript in chat input| Browser
-    Browser -->|POST JSON text| Py
-    Py --> Kokoro
-    Kokoro -->|WAV audio| Browser
-    Browser --> Audio
+    API -->|Tasks and notifications| DB
+
+    Speech -->|One-shot transcript| UI
+    UI -->|POST JSON text| TTS
+    TTS -->|WAV audio| Audio
     Audio --> User
+
+    WakeServer <-->|Wake-word and speech events| WebSocket
+    WebSocket <-->|Browser WebSocket events| WakeClient
 ```
 
-The Express API and MCP endpoint are hosted by one Node.js server. The AI agent obtains the registered MCP tool definitions and uses Bedrock to choose when to call them. MCP tools perform the database operations; regular task and notification API routes also query PostgreSQL directly. The browser talks to the separate TTS service only for speech generation.
+For normal API traffic, the browser sends requests with credentials. Signup and login set the JWT cookie; protected routes verify that cookie before binding operations to `req.user.id`.
 
-## Project structure
+For AI chat traffic, the Express route verifies the user's JWT, passes the authenticated user ID to the Bedrock agent, and overrides any `userId` suggested for an MCP tool call. The agent discovers MCP tools over Streamable HTTP and sends them back to Bedrock as tool specifications.
+
+The Express API and MCP endpoint run in the same Node.js HTTP server. MCP requests to `/mcp` must include the `x-mcp-secret` header matching `MCP_SECRET`; regular Express routes use JWT authentication instead.
+
+## Technology Stack
+
+| Area | Technologies |
+| --- | --- |
+| Frontend | React 19, Vite, JavaScript, Tailwind CSS 4, Axios |
+| Backend | Node.js, Express 5, JSON Web Tokens, bcrypt, cookie-parser, CORS |
+| Database | PostgreSQL, `pg` connection pool |
+| AI | Amazon Bedrock Converse API, Amazon Nova 2 Lite |
+| MCP | `@modelcontextprotocol/server`, `@modelcontextprotocol/client`, Streamable HTTP, Zod, MCP Apps |
+| Voice | Browser Speech Recognition, Web Audio API, Python, Kokoro, `soundfile` |
+| Wake-word | Python, `openwakeword`, Silero VAD, `sounddevice`, WebSockets |
+| Tools | npm, Vite, nodemon, UUID |
+
+The backend also declares `groq-sdk`, but the current AI request path does not use Groq.
+
+## Project Structure
 
 ```text
 Voxara/
 ├── backend/
 │   ├── package.json
-│   ├── .env                         # Local configuration; do not commit
-│   ├── src/
-│   │   ├── agent.js                 # Bedrock agent and MCP client
-│   │   ├── api.js                   # Chat, task, and notification API
-│   │   ├── db.js                    # PostgreSQL connection pool
-│   │   ├── db-test.js               # Database connectivity check
-│   │   ├── reminder.js              # Reminder schema adjustment and polling
-│   │   ├── server.js                # Express and MCP server/tool definitions
-│   │   └── test-bedrock.js          # Bedrock connectivity test script
+│   ├── package-lock.json
+│   └── src/
+│       ├── agent.js                   # Bedrock agent and MCP client
+│       ├── api.js                     # Authenticated Express API routes
+│       ├── auth.js                    # Signup, login, session, and logout
+│       ├── db.js                      # PostgreSQL connection pool
+│       ├── db-test.js                 # PostgreSQL connectivity test
+│       ├── reminder.js                # Reminder column and polling logic
+│       ├── server.js                  # HTTP server, MCP tools, and wake WebSocket
+│       ├── test-bedrock.js            # Bedrock connectivity test
+│       └── middleware/
+│           └── authMiddleware.js      # JWT cookie verification
 │   └── ui/
-│       ├── index.html               # MCP Apps task interface
-│       ├── main.js
+│       ├── index.html
+│       ├── main.js                    # Embedded MCP Apps task UI
 │       └── vite.config.js
 ├── frontend/
 │   ├── package.json
-│   ├── .env                         # Local frontend configuration; do not commit
+│   ├── package-lock.json
 │   └── src/
-│       ├── App.jsx                  # Chat and voice interface
-│       ├── component/TaskDashboard.jsx
-│       └── api/                     # Axios clients for backend routes
-├── kokoro_server.py                 # Local Kokoro HTTP TTS server
-├── test_kokoro.py                   # Local Kokoro audio-generation test
+│       ├── App.jsx                    # Main chat, voice, notification UI
+│       ├── main.jsx
+│       ├── api/
+│       ├── component/
+│       └── context/AuthContext.jsx
+├── kokoro_server.py                   # Local Kokoro TTS HTTP server
+├── requirements-tts.txt               # Kokoro TTS dependencies
+├── wake_word_server.py                # Optional local wake-word listener
+├── test_kokoro.py                     # Kokoro audio-generation test
 ├── LICENSE
 └── README.md
 ```
 
-`backend/ui/dist/index.html` is generated by `npm run build:ui`. The MCP server reads this file during startup, so build the embedded MCP App before starting the backend when setting up a clean checkout.
-
-## Prerequisites
-
-- Node.js `^20.19.0` or `>=22.12.0` and npm. These versions satisfy the Vite 8 engine requirement in the lockfiles.
-- PostgreSQL, available locally or remotely. The repository does not specify a minimum PostgreSQL version.
-- An AWS account and AWS credentials with permission to invoke the configured Amazon Bedrock model in `ap-south-1`.
-- Python 3.12 recommended for the Kokoro service. The repository does not include a Python dependency manifest.
-- A modern browser with microphone access and `SpeechRecognition` or `webkitSpeechRecognition` support for voice input. Text chat does not require speech recognition.
-
-## Installation and setup
-
-The commands below use Windows PowerShell. Start each service in its own terminal and run commands from the indicated directory.
-
-### 1. Install and prepare PostgreSQL
-
-Create a database named `voxara` using your PostgreSQL installation. For example, if the PostgreSQL command-line tools are on `PATH`:
+`backend/ui/dist/index.html` is generated and ignored from source control. Build it before starting the backend if the MCP Apps task resource must be available:
 
 ```powershell
-createdb voxara
-psql -d voxara
+cd backend
+npm run build:ui
 ```
 
-At the `psql` prompt, initialize the schema used by the current backend:
+## Getting Started
+
+### Prerequisites
+
+- Node.js and npm compatible with Vite 8 and the project lockfiles.
+- PostgreSQL.
+- An AWS account with Bedrock access and AWS credentials permitted to invoke `global.amazon.nova-2-lite-v1:0` in the configured region.
+- Python 3.12 for Kokoro and wake-word experiments. The repository includes a Python virtual environment layout on Windows, but it should not be committed.
+- A modern browser for the React application.
+- Microphone and Speech Recognition support for browser voice input. Text chat does not require this.
+
+### 1. Clone the repository
+
+```powershell
+git clone https://github.com/mohitchauhan1324325/Voxara.git
+cd Voxara
+```
+
+### 2. Install PostgreSQL and initialize the schema
+
+Create a PostgreSQL database named `voxara`, then execute the following schema in that database.
 
 ```sql
+CREATE TABLE users (
+    id SERIAL PRIMARY KEY,
+    email VARCHAR(254) NOT NULL UNIQUE,
+    password_hash TEXT NOT NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
 CREATE TABLE tasks (
     id SERIAL PRIMARY KEY,
-    user_id VARCHAR(100) NOT NULL,
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
     title VARCHAR(255) NOT NULL,
     priority VARCHAR(20) NOT NULL DEFAULT 'medium'
         CHECK (priority IN ('low', 'medium', 'high')),
@@ -169,7 +208,7 @@ CREATE TABLE tasks (
 
 CREATE TABLE notifications (
     id SERIAL PRIMARY KEY,
-    user_id VARCHAR(100) NOT NULL,
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
     task_id INTEGER REFERENCES tasks(id) ON DELETE CASCADE,
     message TEXT NOT NULL,
     type VARCHAR(50) NOT NULL,
@@ -178,283 +217,320 @@ CREATE TABLE notifications (
 );
 ```
 
-The repository does not include a migration or database initialization file. The `reminder.js` service ensures the `remind_at` column exists and, on its first check after startup, copies `due_date` into `remind_at` for rows where `remind_at` is null. That backfill is not repeated for tasks created later in the same process; supply `remindAt` when a newly created task needs a reminder. The unique constraint on `(user_id, idempotency_key)` supports idempotent task creation.
+`reminder.js` also executes `ALTER TABLE tasks ADD COLUMN IF NOT EXISTS remind_at` and copies `due_date` into `remind_at` for existing rows when reminder checks start.
 
-The current app uses the fixed user ID `user123`; it does not implement user registration or authentication.
-
-### 2. Configure environment variables
-
-Create `backend/.env` and `frontend/.env` as described in [Environment configuration](#environment-configuration). Use your own database settings and AWS credential configuration. Do not put real credentials in the repository.
-
-The backend uses the AWS SDK's standard credential provider chain (for example, an AWS CLI profile, an assigned role, or credential environment variables). The Bedrock region and model are set in source code; they are not read from environment variables.
-
-### 3. Install backend dependencies and build the MCP App
-
-From the repository root:
+### 3. Install dependencies
 
 ```powershell
 cd backend
 npm ci
 npm run build:ui
-```
 
-The build emits `backend/ui/dist/index.html`, which the MCP server loads when it starts.
-
-### 4. Install frontend dependencies
-
-In a separate terminal, from the repository root:
-
-```powershell
-cd frontend
+cd ..\frontend
 npm ci
 ```
 
-### 5. Create the Python environment and install TTS dependencies
+### 4. Configure environment variables
 
-From the repository root:
+Create `backend/.env` and `frontend/.env`. The repository does not currently contain `.env.example` files.
 
-```powershell
-py -3.12 -m venv kokoro-py312
-.\kokoro-py312\Scripts\Activate.ps1
-python -m pip install --upgrade pip
-python -m pip install kokoro soundfile
+#### `backend/.env`
+
+```env
+DB_USER=your_postgres_user
+DB_HOST=localhost
+DB_NAME=voxara
+DB_PASSWORD=your_postgres_password
+DB_PORT=5432
+
+JWT_SECRET=replace_with_a_long_random_secret
+JWT_EXPIRES_IN=7d
+MCP_SECRET=replace_with_a_different_long_random_secret
+
+PORT=4000
+MCP_URL=http://localhost:4000/mcp
+AWS_REGION=ap-south-1
+NODE_ENV=development
 ```
 
-The Python service imports `KPipeline` from `kokoro` and `soundfile`. There is no `requirements.txt` or `pyproject.toml`; the install command lists the direct imports and lets pip resolve their dependencies.
-
-## Environment configuration
-
-No `.env.example` file is provided. The values below are the variables read by the application; placeholders are examples only.
-
-### `backend/.env`
-
-| Variable | Required? | Purpose |
+| Variable | Required | Purpose |
 | --- | --- | --- |
 | `DB_USER` | Yes | PostgreSQL user |
 | `DB_HOST` | Yes | PostgreSQL host |
-| `DB_NAME` | Yes | Database name, normally `voxara` for the setup above |
-| `DB_PASSWORD` | Yes | Password for the PostgreSQL user |
-| `DB_PORT` | Yes | PostgreSQL port, normally `5432` |
-| `PORT` | No | HTTP port for the Express and MCP server; defaults to `4000` |
-| `MCP_URL` | No | MCP URL used by the agent; defaults to `http://localhost:4000/mcp` |
-| `NODE_ENV` | No | When set to `production`, configures the PostgreSQL pool to use SSL with `rejectUnauthorized: false` |
+| `DB_NAME` | Yes | PostgreSQL database name |
+| `DB_PASSWORD` | Yes | PostgreSQL password |
+| `DB_PORT` | Yes | PostgreSQL port |
+| `JWT_SECRET` | Yes | Signs and verifies HS256 JWT cookies |
+| `JWT_EXPIRES_IN` | No | JWT lifetime; defaults to `7d` |
+| `MCP_SECRET` | Yes | Shared secret for MCP `/mcp` requests |
+| `PORT` | No | Express/MCP port; defaults to `4000` |
+| `MCP_URL` | No | MCP URL used by the Bedrock agent; defaults to `http://localhost:4000/mcp` |
+| `AWS_REGION` | No | AWS Bedrock region; defaults to `ap-south-1` |
+| `NODE_ENV` | No | Use `production` for production SSL and secure cross-site cookies |
 
-Example backend configuration:
+The Bedrock model ID is currently fixed in source as `global.amazon.nova-2-lite-v1:0`. AWS credentials are resolved from the AWS SDK standard credential provider chain. The source does not define a Groq API key path.
 
-```env
-DB_USER=your_local_postgres_user
-DB_HOST=localhost
-DB_NAME=voxara
-DB_PASSWORD=your_local_postgres_password
-DB_PORT=5432
-PORT=4000
-MCP_URL=http://localhost:4000/mcp
-```
-
-The Bedrock client uses region `ap-south-1` and model `global.amazon.nova-2-lite-v1:0`, both set in `backend/src/agent.js`. Configure AWS credentials using the AWS SDK credential provider chain. No `GROQ_API_KEY` is used by the current agent.
-
-### `frontend/.env`
-
-| Variable | Required? | Purpose |
-| --- | --- | --- |
-| `VITE_API_URL` | Yes for local setup | Base URL used by Axios for backend API requests |
-
-Example:
+#### `frontend/.env`
 
 ```env
 VITE_API_URL=http://localhost:4000
 ```
 
-The TTS endpoint is currently hard-coded in the frontend as `http://127.0.0.1:5001/tts`. The Python server binds to `127.0.0.1:5001`; neither setting is configurable through environment variables.
+| Variable | Required | Purpose |
+| --- | --- | --- |
+| `VITE_API_URL` | Yes | Base URL used by the frontend Axios client |
 
-## Running the application
+The Kokoro TTS URL and wake-word WebSocket URL are hard-coded to `http://127.0.0.1:5001/tts` and `ws://127.0.0.1:4000`. They are not environment-configurable.
 
-### Start the backend
-
-In a terminal with the current directory set to `backend`:
+### 5. Start the backend
 
 ```powershell
+cd backend
 npm start
 ```
 
-For automatic restarts during backend development:
+For development restarts:
 
 ```powershell
 npm run dev
 ```
 
-The server starts the Express API and MCP endpoint on port `4000` by default. Set `PORT` to change the port and update `VITE_API_URL` and `MCP_URL` to match. The server checks reminders shortly after startup and then once per minute.
+The backend starts Express, MCP, reminder polling, and the wake-word WebSocket relay on `PORT`.
 
-### Start the frontend
-
-In a separate terminal with the current directory set to `frontend`:
+### 6. Start the frontend
 
 ```powershell
+cd frontend
 npm run dev
 ```
 
-Open the Vite URL shown in the terminal, normally `http://localhost:5173`. The backend's CORS configuration allows this origin. Use `localhost` rather than `127.0.0.1` for the development frontend because the TTS service also allows the `http://localhost:5173` origin.
+Open the Vite URL, normally `http://localhost:5173`.
 
-### Start the Kokoro TTS server
-
-In a separate terminal from the repository root, activate the Python environment created above and run:
+### 7. Optional: start Kokoro TTS
 
 ```powershell
+py -3.12 -m venv kokoro-py312
 .\kokoro-py312\Scripts\Activate.ps1
+python -m pip install -r requirements-tts.txt
 python kokoro_server.py
 ```
 
-The server listens at `http://127.0.0.1:5001`. Keep it running for spoken responses; text chat and task management do not require it.
+The TTS service listens on `127.0.0.1:5001` by default and supports `POST /tts`. The frontend falls back to text responses if it is unavailable.
 
-### Try it
+The Kokoro server also reads `PORT` from the process environment. Set `PORT=5001` for the frontend's current hard-coded URL, or update the frontend source if it is changed.
 
-Use text chat or the microphone and try requests such as:
+### 8. Optional: run wake-word listening
 
-- `Show my pending tasks`
-- `Create a high-priority task to prepare the demo for tomorrow`
-- `Find the task about the demo`
-- `Mark the demo task as complete`
-- `Check my reminders`
+The repository also includes `wake_word_server.py`, which listens for **Hey Jarvis**, detects interruption speech, and relays events to the backend WebSocket. Its additional imports are not covered by `requirements-tts.txt`; install compatible versions of `openwakeword`, `silero-vad`, `sounddevice`, `websockets`, `numpy`, and `torch` before running:
 
-The microphone transcription is placed into the chat field; press **Send** to submit it. The assistant's text response is displayed even if the TTS service is unavailable.
-
-## API documentation
-
-The following application endpoints are implemented by the Express server. Replace `http://localhost:4000` if `PORT` is changed.
-
-| Method | Path | Purpose | Request / response details |
-| --- | --- | --- | --- |
-| `POST` | `/api/chat` | Process an assistant message | JSON body: `message` (required), optional `conversationHistory` array and `idempotencyKey`. Responds with `response`, and may include `tasks` and `notifications`. |
-| `GET` | `/api/tasks` | List tasks for `user123` | Responds with `{ "tasks": [...] }`. |
-| `POST` | `/api/tasks` | Create a task for `user123` | JSON body: `title` (required), optional `priority` (defaults to `medium`) and `due_date`. Responds `201` with `{ "task": ... }`. |
-| `PATCH` | `/api/tasks/:id/complete` | Mark a task completed | Responds with `{ "task": ... }`, or `404` if the task is not found for the fixed user. |
-| `GET` | `/api/notifications` | List unread notifications for `user123` | Responds with `{ "notifications": [...] }`. |
-| `PATCH` | `/api/notifications/:id/read` | Mark a notification read | Responds with `{ "success": true }` on a successful query. |
-
-`POST /api/chat` can respond with `400` when `message` is missing and `500` if processing fails. The frontend retries network failures and server errors up to three attempts. The chat idempotency key is reused when the same failed message is retried.
-
-### MCP transport
-
-The backend exposes the MCP Streamable HTTP transport at `/mcp`, by default:
-
-```text
-http://localhost:4000/mcp
+```powershell
+python wake_word_server.py
 ```
 
-The agent connects to this endpoint to discover and call tools. The MCP server also serves an embedded task UI resource at `ui://voxara/tasks.html`; its generated bundle must exist before the backend starts.
+Keep the backend running while the wake-word service is active.
 
-## MCP tools
+## Environment Variables
 
-All tools are registered in `backend/src/server.js`. The agent supplies the fixed `userId` value `user123`.
+All environment variables read directly by the source are listed above. No real credentials or secrets are required in this README. For a production frontend, set `VITE_API_URL` to the deployed backend origin and ensure that origin appears in the backend CORS allowlist.
 
-| Tool | Input parameters | Purpose |
+## Authentication and Security
+
+- Signup and login normalize email addresses and validate password length.
+- Passwords are hashed with bcrypt at cost 12.
+- Successful authentication signs a JWT containing `{ userId }` and sets `voxara_token`.
+- The cookie is HTTP-only. It uses `secure` and `sameSite: "none"` in production and `lax` outside production.
+- `/api/auth/me` and chat, task, and notification routes verify the cookie through `authenticateToken`.
+- Protected database queries use the authenticated ID. They do not accept a trusted fixed user ID from the HTTP API.
+- Login and signup are rate-limit-unaware; no CSRF token, refresh-token rotation, password-reset flow, or MFA is implemented.
+- CORS allows `http://localhost:5173` and `https://voxara-one.vercel.app` and supports credentials.
+- `/mcp` has a separate timing-safe shared-secret check using `x-mcp-secret`.
+- MCP tool implementations generally scope database operations with their supplied `userId`; the agent replaces tool arguments with the authenticated user ID.
+- The JWT secret, MCP secret, database password, AWS credentials, and other deployment secrets must remain outside source control.
+
+## API Documentation
+
+All `/api` endpoints are implemented in `backend/src/api.js` or `backend/src/auth.js`.
+
+### Authentication
+
+| Method | Path | Authentication | Purpose |
+| --- | --- | --- | --- |
+| `POST` | `/api/auth/signup` | Public | Create a user and set the session cookie |
+| `POST` | `/api/auth/login` | Public | Verify credentials and set the session cookie |
+| `GET` | `/api/auth/me` | JWT cookie | Return the current authenticated user |
+| `POST` | `/api/auth/logout` | Public | Clear `voxara_token` |
+
+Signup and login accept JSON `{ "email": "...", "password": "..." }`. Signup requires an 8–128 character password and a valid email shape.
+
+### Chat and work data
+
+| Method | Path | Authentication | Purpose |
+| --- | --- | --- | --- |
+| `POST` | `/api/chat` | JWT cookie | Send a message to the Bedrock/MCP agent |
+| `GET` | `/api/tasks` | JWT cookie | List the authenticated user's tasks |
+| `POST` | `/api/tasks` | JWT cookie | Create a task for the authenticated user |
+| `PATCH` | `/api/tasks/:id/complete` | JWT cookie | Complete one owned task |
+| `GET` | `/api/notifications` | JWT cookie | List unread owned notifications |
+| `PATCH` | `/api/notifications/:id/read` | JWT cookie | Mark one owned notification as read |
+
+Example chat request:
+
+```json
+{
+  "message": "Create a high-priority task to prepare the demo for tomorrow",
+  "conversationHistory": [],
+  "idempotencyKey": "8f7e6d5c-4b3a-2918-1716-15a14b13c12d"
+}
+```
+
+Example chat response:
+
+```json
+{
+  "response": "I created the task.",
+  "tasks": null,
+  "notifications": null
+}
+```
+
+Create-task JSON accepts `title`, `priority` (`low`, `medium`, or `high`), and `due_date`. Due date handling in the direct REST route is basic; the AI agent can also pass separate `dueDate` and `remindAt` values to MCP.
+
+Protected routes return `401` for missing, invalid, or expired JWT cookies. Invalid request bodies or missing task titles return `400`.
+
+## MCP Integration
+
+The MCP server is mounted at `/mcp` in the Express process. The agent uses `StreamableHTTPClientTransport`, sends `MCP_SECRET` in `x-mcp-secret`, lists tools, converts tool schemas into Bedrock tool specifications, executes tool calls, and sends tool results back into the next Bedrock conversation round.
+
+The loop permits up to five tool-calling rounds. The Bedrock system prompt is responsible for:
+
+- Resolving relative dates from the current server time.
+- Separating due dates from reminder times.
+- Finding tasks by name before completing, updating, or deleting them.
+- Filtering task responses by status, priority, and basic date expressions.
+- Keeping the authenticated user ID as the scope for every database operation.
+
+### MCP tools
+
+| Tool | Parameters | Purpose |
 | --- | --- | --- |
-| `get_tasks` | `userId: string` | Retrieve the user's tasks, newest first. |
-| `get_notifications` | `userId: string` | Retrieve unread notifications for the user. |
-| `find_task` | `userId: string`, `query: string` | Search task titles by substring or PostgreSQL text search. |
-| `create_task` | `userId: string`, `title: string`, `priority: "low" \| "medium" \| "high"`, optional nullable `dueDate: string`, optional nullable `remindAt: string`, optional UUID `idempotencyKey: string` | Create a pending task. |
-| `update_task` | `userId: string`, `taskId: number`, optional `title: string`, optional `priority: "low" \| "medium" \| "high"`, optional nullable `dueDate: string` | Update a task's title, priority, and/or due date. |
-| `complete_task` | `userId: string`, `taskId: number` | Mark a task completed. |
-| `delete_task` | `userId: string`, `taskId: number` | Delete one task. |
-| `delete_all_tasks` | `userId: string` | Delete every task belonging to the user. |
+| `get_tasks` | `userId: string` | List tasks newest first |
+| `get_notifications` | `userId: string` | List unread notifications |
+| `find_task` | `userId: string`, `query: string` | Search titles using `ILIKE` or PostgreSQL text search |
+| `create_task` | `userId`, `title`, `priority`, optional `dueDate`, `remindAt`, `idempotencyKey` | Create a pending task |
+| `update_task` | `userId`, `taskId`, optional `title`, `priority`, `dueDate` | Update selected task fields |
+| `complete_task` | `userId`, `taskId` | Set status to `completed` |
+| `delete_task` | `userId`, `taskId` | Delete one task |
+| `delete_all_tasks` | `userId` | Delete every task owned by the supplied user |
 
-`get_tasks` is also registered as an MCP App tool and is linked to the embedded task UI. That UI can list, create, and complete tasks through MCP tools.
+`get_tasks` is registered as an MCP App tool with the resource URI `ui://voxara/tasks.html`. The generated task UI can list, create, and complete tasks. In the current embedded UI implementation, `userId` is hard-coded to `user123`; it is not derived from the logged-in web session. The regular React dashboard remains scoped through authenticated REST routes.
 
-## Voice system
+## Voice Architecture
 
-### Voice input
+### Speech recognition
 
-The microphone button uses the browser's `SpeechRecognition` or `webkitSpeechRecognition` implementation. Recognition is configured for `en-US`, with `continuous` and `interimResults` both disabled. When recognition returns a transcript, Voxara places it in the text input; the user submits it with **Send**.
+The browser microphone button uses `SpeechRecognition` or `webkitSpeechRecognition`. It:
 
-Activating the microphone calls `stopSpeaking()` before checking or starting speech recognition. This stops active audio and invalidates a pending TTS response so that it will not start playing later. It does not cancel an AI request already being processed. If the browser lacks the Speech Recognition API, the interface displays an alert. Microphone access also depends on browser permission and a supported browser context.
+- Uses `en-US`.
+- Enables interim results.
+- Uses one-shot, non-continuous recognition.
+- Stops pending or active TTS playback before opening the microphone.
+- Places recognized text into the chat field and sends it automatically.
+- Requires browser microphone permission and API support.
 
-### Spoken responses
+### Kokoro TTS
 
-After an assistant response, the frontend sends cleaned response text to:
+The frontend cleans Markdown and technical identifiers and sends text to `POST /tts`:
 
 ```http
 POST http://127.0.0.1:5001/tts
 Content-Type: application/json
 
-{"text":"Response text"}
+{"text":"I found one pending task."}
 ```
 
-The Python server runs `KPipeline(lang_code="a")` with voice `af_heart`, writes generated audio at 24 kHz, and returns a WAV file (`Content-Type: audio/wav`). The browser plays that file using an audio object. The server currently writes and returns only the first yielded audio chunk.
+The Python server initializes `KPipeline(lang_code="a")`, uses the `af_heart` voice, generates at 24 kHz, and returns the first generated WAV chunk. It can be started through `kokoro_server.py` and uses port `5001` by default.
 
-While playback is active, the interface shows a speaking state and a **Stop** control. Stopping pauses playback and prevents an in-flight TTS result from playing. New notifications discovered by the frontend's 30-second poll are also sent to TTS.
+Browser playback has stop and pending-request invalidation controls. New unread notifications are polled every 30 seconds and may be spoken.
 
-Voice is request-and-response, not continuous conversation. There is no wake-word detection, automatic barge-in detection while speech is playing, or full-duplex audio. The microphone must be activated for each utterance.
+### Optional wake-word service
 
-## Ports and local service dependencies
+`wake_word_server.py` listens for the `hey_jarvis` wake word and Silero VAD speech events, then uses a WebSocket to signal the frontend through the backend relay. The frontend can activate listening for a wake word, stop playback on detected speech, and resume listening after a spoken response.
 
-| Service | Default address | Used for |
-| --- | --- | --- |
-| Vite frontend | `http://localhost:5173` | React development UI |
-| Express and MCP | `http://localhost:4000` | API routes and `/mcp` transport |
-| Kokoro TTS | `http://127.0.0.1:5001` | `POST /tts` WAV generation |
-| PostgreSQL | `localhost:5432` | Task and notification persistence |
-| Amazon Bedrock | Region `ap-south-1` | AI inference using the configured Nova 2 Lite model |
+Current voice limitations:
 
-The backend CORS allowlist includes the local Vite origin `http://localhost:5173`. The Python TTS handler also allows that exact origin.
+- Speech recognition is one shot and must be activated by the user or wake-word service.
+- TTS is request/response only.
+- The wake-word implementation is optional and has dependencies not included in `requirements-tts.txt`.
+- No persistent streaming audio session or hosted TTS deployment is configured.
+
+## Local Service Addresses
+
+| Service | Default address |
+| --- | --- |
+| React/Vite frontend | `http://localhost:5173` |
+| Express API and MCP | `http://localhost:4000` |
+| Kokoro TTS | `http://127.0.0.1:5001` |
+| PostgreSQL | `localhost:5432` |
+| Amazon Bedrock | AWS region `ap-south-1` |
 
 ## Troubleshooting
 
-### PostgreSQL connection errors
+### PostgreSQL connection fails
 
-- Confirm PostgreSQL is running and the database exists.
-- Check `DB_USER`, `DB_HOST`, `DB_NAME`, `DB_PASSWORD`, and `DB_PORT` in `backend/.env`.
-- Confirm the tables and the unique `(user_id, idempotency_key)` constraint exist. The project does not ship a migration script.
-- Start the backend from `backend/` so dotenv can load `backend/.env`.
+- Confirm PostgreSQL is running and `voxara` exists.
+- Verify `DB_USER`, `DB_HOST`, `DB_NAME`, `DB_PASSWORD`, and `DB_PORT`.
+- Ensure `users`, `tasks`, and `notifications` have been created.
+- Run `node src/db-test.js` from `backend` to test connectivity.
 
-### Missing environment settings or frontend API failures
+### MCP secret or connection fails
 
-- Ensure both local `.env` files exist and `VITE_API_URL` is set to the backend base URL.
-- Restart Vite after changing its environment file; Vite reads variables at startup.
-- Use `http://localhost:5173` and `http://localhost:4000` for local development. The backend and TTS CORS rules allow the localhost frontend origin.
+- Set the same `MCP_SECRET` in `backend/.env`.
+- Confirm `MCP_URL` includes `/mcp`.
+- Restart the backend after changing the secret.
 
-### Bedrock access or model errors
+### Bedrock access fails
 
-- Configure AWS credentials through the AWS SDK credential provider chain.
-- Confirm the credentials can invoke `global.amazon.nova-2-lite-v1:0` in `ap-south-1`, and that Bedrock model access is enabled for the account.
-- Check backend logs for Bedrock access-denied, throttling, or other errors. The model ID and region are currently constants in source, not environment settings.
+- Configure a valid AWS credential provider.
+- Confirm that the identity can invoke the configured Nova 2 Lite model.
+- Confirm AWS regional availability and `AWS_REGION`.
 
-### MCP connection or tool errors
+### Frontend cannot reach the backend
 
-- Confirm the backend is listening on the expected `PORT` and `MCP_URL` points to its `/mcp` route.
-- Run `npm run build:ui` from `backend/` before startup if the server reports it cannot load `backend/ui/dist/index.html`.
-- Check backend logs for MCP connection, database, or tool error messages.
+- Set `VITE_API_URL` to the backend origin.
+- Confirm the frontend origin appears in the backend CORS allowlist.
+- Restart Vite after changing `VITE_API_URL`.
 
-### Microphone does not work
+### TTS does not play
 
-- Grant microphone permission to the browser.
-- Use a browser that implements `SpeechRecognition` or `webkitSpeechRecognition`.
-- Check browser console errors. Speech input is a single transcription at a time and does not auto-send.
+- Start `kokoro_server.py`.
+- Confirm `http://127.0.0.1:5001/tts` is reachable.
+- Check that the browser origin is allowed by the Python CORS allowlist.
+- Verify the packages in `requirements-tts.txt` are installed.
 
-### Kokoro setup or playback problems
+## Future Improvements
 
-- Activate the Python virtual environment and confirm `kokoro` and `soundfile` are installed in it.
-- Start `python kokoro_server.py` and leave it running at `127.0.0.1:5001`.
-- Confirm the frontend is served from `http://localhost:5173`; the TTS handler only allows that CORS origin.
-- Check Python terminal output for model or audio-generation errors and the browser console for fetch or playback errors.
-- If the browser blocks playback, interact with the page and try again. Text chat remains usable without TTS.
-
-## Current limitations and future work
-
-Implemented behavior and unimplemented capabilities are distinct:
-
-- **Current:** the app uses one fixed user ID (`user123`) and has no authentication or per-user sign-in.
-- **Current:** speech recognition is one-shot, and TTS is generated by a separate local Python service.
-- **Current:** the TTS handler returns only the first Kokoro output chunk for a request.
-- **Current:** date filtering is rudimentary and does not provide robust timezone-aware matching.
-- **Not implemented:** continuous real-time conversational voice, wake-word detection, automatic barge-in detection, and full-duplex input/output.
-- **Not implemented:** a checked-in database migration/init script, Python dependency lock or manifest, or a full automated application test suite. The repository does include one-off database, Bedrock, and Kokoro test scripts.
-
-Potential future work includes authentication and user isolation, more robust date/time-zone handling, complete multi-chunk TTS output, broader voice interaction, and automated tests. These are suggestions, not claims about existing functionality.
+- Add database migrations and a tested seed/reset workflow.
+- Remove the fixed `user123` value from the embedded MCP UI and bind it to the authenticated user.
+- Add HTTP update and delete routes for direct dashboard operations.
+- Add refresh tokens, CSRF protection, password reset, and optional MFA.
+- Add rate limiting and stronger authentication abuse protection.
+- Package wake-word dependencies in a dedicated Python requirements file.
+- Make TTS, wake-word, MCP, and backend URLs configurable for deployment.
+- Add automated unit, integration, and end-to-end tests.
+- Improve multi-day, timezone, and recurring-reminder handling.
+- Add production deployment manifests and CI/CD configuration.
 
 ## Contributing
 
-Contributions are welcome. Please keep changes focused, avoid committing local `.env` files or credentials, and document any new setup requirements, endpoints, or MCP tools in this README.
+Contributions are welcome. Before submitting a change:
+
+1. Create a focused branch from `main`.
+2. Follow the existing frontend and backend patterns.
+3. Keep database operations scoped to the authenticated user.
+4. Update this README when interfaces or environment variables change.
+5. Run the relevant frontend lint/build and backend startup or connectivity checks.
+6. Open a pull request with a concise description and reproduction or test steps.
 
 ## License
 
-This project is licensed under the MIT License. See [LICENSE](LICENSE) for the license text.
+This project is licensed under the [MIT License](LICENSE).
